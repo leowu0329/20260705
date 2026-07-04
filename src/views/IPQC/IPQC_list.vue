@@ -51,6 +51,53 @@ const subTotal = ref(0)
 const subForm = ref({}) // 動態根據當前子模組調整
 
 // ==========================================
+// 【新增】分頁頁碼限制最多 3 個的計算屬性
+// ==========================================
+// 主頁面總頁數
+const totalPages = computed(() => Math.ceil((totalItems.value || 0) / itemsPerPage) || 1)
+
+// 主頁面可見頁碼 (最多 3 個)
+const visiblePages = computed(() => {
+    const total = totalPages.value
+    const current = currentPage.value
+    const maxVisible = 3
+
+    if (total <= maxVisible) {
+        return Array.from({ length: total }, (_, i) => i + 1)
+    }
+
+    let start = current - 1
+    if (current === 1) {
+        start = 1
+    } else if (current === total) {
+        start = total - maxVisible + 1
+    }
+    return Array.from({ length: maxVisible }, (_, i) => start + i)
+})
+
+// 子頁面總頁數
+const totalSubPages = computed(() => Math.ceil((subTotal.value || 0) / 5) || 1)
+
+// 子頁面可見頁碼 (最多 3 個)
+const visibleSubPages = computed(() => {
+    const total = totalSubPages.value
+    const current = subPage.value
+    const maxVisible = 3
+
+    if (total <= maxVisible) {
+        return Array.from({ length: total }, (_, i) => i + 1)
+    }
+
+    let start = current - 1
+    if (current === 1) {
+        start = 1
+    } else if (current === total) {
+        start = total - maxVisible + 1
+    }
+    return Array.from({ length: maxVisible }, (_, i) => start + i)
+})
+
+// ==========================================
 // 4. 文字長度截斷工具
 // ==========================================
 const truncateText = (text) => {
@@ -64,7 +111,6 @@ const truncateText = (text) => {
 const fetchIPQCList = async () => {
     isLoading.value = true
     try {
-        // 依據日期與時間遞減排序
         let query = supabase
             .from('ipqc_list')
             .select('*', { count: 'exact' })
@@ -72,11 +118,9 @@ const fetchIPQCList = async () => {
             .order('time', { ascending: false })
 
         if (searchKeyword.value) {
-            // 關鍵字橫跨多個欄位檢索
             query = query.or(`order_number.ilike.%${searchKeyword.value}%,product_number.ilike.%${searchKeyword.value}%,product_name.ilike.%${searchKeyword.value}%,inspector.ilike.%${searchKeyword.value}%`)
         }
 
-        // 分頁計算
         const from = (currentPage.value - 1) * itemsPerPage
         const to = from + itemsPerPage - 1
         query = query.range(from, to)
@@ -93,15 +137,12 @@ const fetchIPQCList = async () => {
     }
 }
 
-// 載入下拉選單參考源
 const fetchReferences = async () => {
-    // 1. 操作員與品管課巡檢員
     const { data: ops } = await supabase.from('operator_list').select('*')
     if (ops) {
         operatorOptions.value = ops
         qcOperatorOptions.value = ops.filter(o => o.department === '正義廠品管課')
     }
-    // 2. 不良分類
     const { data: defs } = await supabase.from('defect_list').select('*')
     if (defs) defectOptions.value = defs
 }
@@ -115,7 +156,7 @@ watch(searchKeyword, () => { currentPage.value = 1; fetchIPQCList() })
 watch(currentPage, () => { fetchIPQCList() })
 
 // ==========================================
-// 6. Excel 匯入/匯出功能 (以 xlsx 套件實作)
+// 6. Excel 匯入/匯出功能
 // ==========================================
 const exportToExcel = (tableName, dataList) => {
     const worksheet = XLSX.utils.json_to_sheet(dataList)
@@ -135,7 +176,6 @@ const handleImportExcel = (event, tableName, callback) => {
         const worksheet = workbook.Sheets[sheetName]
         const jsonData = XLSX.utils.sheet_to_json(worksheet)
 
-        // 批次寫入 Supabase
         const { error } = await supabase.from(tableName).insert(jsonData)
         if (error) showAlert('匯入失敗', error.message)
         else {
@@ -174,7 +214,6 @@ const selectOrder = async (order) => {
     orderSearchInput.value = order.order_number
     showOrderSuggestions.value = false
 
-    // 連動自動帶入規格 (spec_list)
     const { data: specData } = await supabase
         .from('spec_list')
         .select('*')
@@ -183,7 +222,7 @@ const selectOrder = async (order) => {
 
     if (specData) {
         ipqcForm.value.spec = specData.spec
-        ipqcForm.value.drawing_version = specData.version // 系統背景代入
+        ipqcForm.value.drawing_version = specData.version
     } else {
         ipqcForm.value.spec = ''
         ipqcForm.value.drawing_version = ''
@@ -199,7 +238,6 @@ const openIPQCModal = (item = null) => {
         ipqcForm.value = { ...item }
         orderSearchInput.value = item.order_number
     } else {
-        // 新增時初始化預設值
         const now = new Date()
         ipqcForm.value = {
             id: null,
@@ -207,7 +245,7 @@ const openIPQCModal = (item = null) => {
             time: now.toTimeString().split(' ')[0].substring(0, 5),
             order_number: '', product_number: '', product_name: '', spec: '', quantity: 0,
             defect_type: '', operator: '', defect_status: '', action_taken: '', remarks: '',
-            inspector: authStore.user?.user_metadata?.nickname || '品管員' // 規範：預設登入者暱稱
+            inspector: authStore.user?.user_metadata?.nickname || '品管員'
         }
         orderSearchInput.value = ''
     }
@@ -291,7 +329,7 @@ const saveSubRecord = async () => {
     }
     resetSubForm()
     fetchSubList()
-    fetchReferences() // 同步重新載入外鍵下拉名單
+    fetchReferences()
 }
 
 const deleteSubRecord = async (id) => {
@@ -359,8 +397,7 @@ watch(subPage, () => { fetchSubList() })
                                 <div class="fw-bold text-dark">{{ item.date }}</div>
                                 <small class="text-muted">{{ item.time }}</small>
                             </td>
-                            <td><span class="badge bg-secondary-subtle text-secondary border fs-6">{{ item.order_number
-                            }}</span></td>
+                            <td><span class="badge bg-secondary-subtle text-secondary border fs-6">{{ item.order_number }}</span></td>
                             <td>
                                 <div class="fw-bold text-primary">{{ item.product_number }}</div>
                                 <div class="text-dark small">{{ item.product_name }}</div>
@@ -368,17 +405,6 @@ watch(subPage, () => { fetchSubList() })
                             </td>
                             <td>{{ item.quantity }}</td>
                             <td><span class="badge bg-danger-subtle text-danger">{{ item.defect_type }}</span></td>
-
-                            <td :title="item.defect_status.length > 10 ? item.defect_status : null">
-                                {{ truncateText(item.defect_status) }}
-                            </td>
-                            <td :title="item.action_taken.length > 10 ? item.action_taken : null">
-                                {{ truncateText(item.action_taken) }}
-                            </td>
-                            <td><i class="bi bi-person-circle me-1 text-muted"></i>{{ item.inspector }}</td>
-                            <td :title="item.remarks.length > 10 ? item.remarks : null">
-                                {{ truncateText(item.remarks) }}
-                            </td>
 
                             <td :title="item.defect_status?.length > 10 ? item.defect_status : null">
                                 {{ truncateText(item.defect_status) }}
@@ -406,26 +432,26 @@ watch(subPage, () => { fetchSubList() })
             </div>
 
             <div class="d-flex justify-content-between align-items-center">
-  <span class="text-muted small">總筆數：{{ totalItems || 0 }} 筆</span>
-  <nav>
-    <ul class="pagination pagination-sm mb-0">
-      <li class="page-item" :class="{ disabled: currentPage === 1 }">
-        <a class="page-link" href="#" @click.prevent="currentPage--">上一頁</a>
-      </li>
-      
-      <li class="page-item" 
-          :class="{ active: currentPage === page }" 
-          v-for="page in (Math.ceil((totalItems || 0) / itemsPerPage) || 1)" 
-          :key="page">
-        <a class="page-link" href="#" @click.prevent="currentPage = page">{{ page }}</a>
-      </li>
-      
-      <li class="page-item" :class="{ disabled: currentPage === Math.ceil((totalItems || 0) / itemsPerPage) }">
-        <a class="page-link" href="#" @click.prevent="currentPage++">下一頁</a>
-      </li>
-    </ul>
-  </nav>
-</div>
+                <span class="text-muted small">總筆數：{{ totalItems || 0 }} 筆</span>
+                <nav v-if="totalPages > 1">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" :class="{ disabled: currentPage === 1 }">
+                            <a class="page-link" href="#" @click.prevent="currentPage--">上一頁</a>
+                        </li>
+                        
+                        <li class="page-item" 
+                            :class="{ active: currentPage === page }" 
+                            v-for="page in visiblePages" 
+                            :key="page">
+                            <a class="page-link" href="#" @click.prevent="currentPage = page">{{ page }}</a>
+                        </li>
+                        
+                        <li class="page-item" :class="{ disabled: currentPage === totalPages }">
+                            <a class="page-link" href="#" @click.prevent="currentPage++">下一頁</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
 
         </div>
     </div>
@@ -462,8 +488,7 @@ watch(subPage, () => { fetchSubList() })
                                     <li class="list-group-item list-group-item-action cursor-pointer"
                                         v-for="order in filteredOrders" :key="order.id" @click="selectOrder(order)">
                                         <strong>{{ order?.order_number }}</strong>
-                                        <small class="text-muted" v-if="order?.product_name">({{ order.product_name
-                                            }})</small>
+                                        <small class="text-muted" v-if="order?.product_name">({{ order.product_name }})</small>
                                     </li>
                                 </ul>
                             </div>
@@ -676,26 +701,26 @@ watch(subPage, () => { fetchSubList() })
                                 </tbody>
                             </table>
 
-                            <div class="d-flex justify-content-end">
-  <nav>
-    <ul class="pagination pagination-xs mb-0">
-      <li class="page-item" :class="{ disabled: subPage === 1 }">
-        <a class="page-link" href="#" @click.prevent="subPage--">«</a>
-      </li>
-      
-      <li class="page-item" 
-          :class="{ active: subPage === p }" 
-          v-for="p in (Math.ceil((subTotal || 0) / 5) || 1)" 
-          :key="p">
-        <a class="page-link" href="#" @click.prevent="subPage = p">{{ p }}</a>
-      </li>
-      
-      <li class="page-item" :class="{ disabled: subPage === Math.ceil((subTotal || 0) / 5) }">
-        <a class="page-link" href="#" @click.prevent="subPage++">»</a>
-      </li>
-    </ul>
-  </nav>
-</div>
+                            <div class="d-flex justify-content-end" v-if="totalSubPages > 1">
+                                <nav>
+                                    <ul class="pagination pagination-xs mb-0">
+                                        <li class="page-item" :class="{ disabled: subPage === 1 }">
+                                            <a class="page-link" href="#" @click.prevent="subPage--">«</a>
+                                        </li>
+                                        
+                                        <li class="page-item" 
+                                            :class="{ active: subPage === p }" 
+                                            v-for="p in visibleSubPages" 
+                                            :key="p">
+                                            <a class="page-link" href="#" @click.prevent="subPage = p">{{ p }}</a>
+                                        </li>
+                                        
+                                        <li class="page-item" :class="{ disabled: subPage === totalSubPages }">
+                                            <a class="page-link" href="#" @click.prevent="subPage++">»</a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
 
                         </div>
                     </div>
@@ -707,7 +732,6 @@ watch(subPage, () => { fetchSubList() })
 </template>
 
 <style scoped>
-/* 補全提示選單層級調高，避免被 Modal 遮擋 */
 .json-autocomplete-box {
     z-index: 2000;
     max-height: 200px;
@@ -726,7 +750,6 @@ watch(subPage, () => { fetchSubList() })
     font-size: 0.8rem;
 }
 
-/* 微型按鈕與分頁微調 */
 .btn-xs {
     padding: 0.25rem 0.4rem;
     font-size: 0.75rem;
