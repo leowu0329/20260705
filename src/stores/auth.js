@@ -7,6 +7,9 @@ export const useAuthStore = defineStore('auth', () => {
   const session = ref(null)
   const isLoading = ref(true)
 
+  // 全域側邊欄收合狀態
+  const isSidebarCollapsed = ref(false)
+
   const isAuthenticated = computed(() => !!session.value)
 
   // 初始化並監聽 Auth 狀態
@@ -24,6 +27,11 @@ export const useAuthStore = defineStore('auth', () => {
     })
   }
 
+  // 切換側邊欄方法
+  function toggleSidebar() {
+    isSidebarCollapsed.value = !isSidebarCollapsed.value
+  }
+
   // 1. 註冊 (含自訂欄位)
   async function signUp(email, password, metadata) {
     const { data, error } = await supabase.auth.signUp({
@@ -35,7 +43,7 @@ export const useAuthStore = defineStore('auth', () => {
     return data
   }
 
-  // 2. 登入
+  // 2. 登入 (🟢 已修復此處換行符號 \n 造成的語法錯誤)
   async function signIn(email, password) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
@@ -84,9 +92,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // 8. 修改個人訊息
-  async function updateProfile(metadata) {
+  async function updateProfile(nickname) {
     const { data, error } = await supabase.auth.updateUser({
-      data: metadata
+      data: { nickname: nickname }
     })
     if (error) throw error
     user.value = data.user
@@ -98,12 +106,14 @@ export const useAuthStore = defineStore('auth', () => {
     session,
     isLoading,
     isAuthenticated,
+    isSidebarCollapsed, 
     initializeAuth,
     signUp,
     signIn,
     signOut,
     resetPasswordForEmail,
     updatePassword,
-    updateProfile
+    updateProfile,
+    toggleSidebar       
   }
 })

@@ -51,12 +51,10 @@ const subTotal = ref(0)
 const subForm = ref({}) // 動態根據當前子模組調整
 
 // ==========================================
-// 【新增】分頁頁碼限制最多 3 個的計算屬性
+// 分頁頁碼限制最多 3 個的動態計算屬性
 // ==========================================
-// 主頁面總頁數
 const totalPages = computed(() => Math.ceil((totalItems.value || 0) / itemsPerPage) || 1)
 
-// 主頁面可見頁碼 (最多 3 個)
 const visiblePages = computed(() => {
     const total = totalPages.value
     const current = currentPage.value
@@ -75,10 +73,8 @@ const visiblePages = computed(() => {
     return Array.from({ length: maxVisible }, (_, i) => start + i)
 })
 
-// 子頁面總頁數
 const totalSubPages = computed(() => Math.ceil((subTotal.value || 0) / 5) || 1)
 
-// 子頁面可見頁碼 (最多 3 個)
 const visibleSubPages = computed(() => {
     const total = totalSubPages.value
     const current = subPage.value
@@ -347,8 +343,8 @@ watch(subPage, () => { fetchSubList() })
 </script>
 
 <template>
-    <div class="centered-container p-4">
-        <div class="card p-4 shadow-sm bg-white" style="width: 100%; max-width: 1300px; border-radius: 12px;">
+    <div class="centered-container p-4 w-100">
+        <div class="card p-4 shadow-sm bg-white" style="width: 100%; max-width: 96%; border-radius: 12px; transition: max-width 0.3s ease;">
 
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
                 <div class="d-flex align-items-center" style="max-width: 400px; width: 100%;">
@@ -418,10 +414,12 @@ watch(subPage, () => { fetchSubList() })
                             </td>
 
                             <td class="text-center">
-                                <button class="btn btn-sm btn-outline-secondary me-1" @click="openIPQCModal(item)"><i
-                                        class="bi bi-pencil"></i></button>
-                                <button class="btn btn-sm btn-outline-danger" @click="deleteIPQC(item.id)"><i
-                                        class="bi bi-trash"></i></button>
+                                <button class="btn btn-sm btn-outline-secondary me-1" @click="openIPQCModal(item)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" @click="deleteIPQC(item.id)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
                             </td>
                         </tr>
                         <tr v-if="ipqcList.length === 0">
@@ -478,8 +476,7 @@ watch(subPage, () => { fetchSubList() })
                             <div class="col-md-6 position-relative">
                                 <label class="form-label d-flex justify-content-between">
                                     <span>工單號碼</span>
-                                    <a href="#" @click.prevent="openSubModal('order')"><i
-                                            class="bi bi-plus-circle-fill"></i> 配置</a>
+                                    <a href="#" @click.prevent="openSubModal('order')"><i class="bi bi-plus-circle-fill"></i> 配置</a>
                                 </label>
                                 <input v-model="orderSearchInput" type="text" class="form-control"
                                     placeholder="輸入工單以自動補全..." @input="handleOrderInput" required />
@@ -495,71 +492,60 @@ watch(subPage, () => { fetchSubList() })
 
                             <div class="col-md-6">
                                 <label class="form-label">品號 (自動帶入)</label>
-                                <input v-model="ipqcForm.product_number" type="text" class="form-control bg-light"
-                                    readonly />
+                                <input v-model="ipqcForm.product_number" type="text" class="form-control bg-light" readonly />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">品名 (自動帶入)</label>
-                                <input v-model="ipqcForm.product_name" type="text" class="form-control bg-light"
-                                    readonly />
+                                <input v-model="ipqcForm.product_name" type="text" class="form-control bg-light" readonly />
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label d-flex justify-content-between">
                                     <span>規格 (自動)</span>
-                                    <a href="#" @click.prevent="openSubModal('spec')"><i
-                                            class="bi bi-plus-circle-fill"></i> 配置</a>
+                                    <a href="#" @click.prevent="openSubModal('spec')"><i class="bi bi-plus-circle-fill"></i> 配置</a>
                                 </label>
                                 <input v-model="ipqcForm.spec" type="text" class="form-control bg-light" readonly />
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">生產數量 (自動)</label>
-                                <input v-model="ipqcForm.quantity" type="number" class="form-control bg-light"
-                                    readonly />
+                                <input v-model="ipqcForm.quantity" type="number" class="form-control bg-light" readonly />
                             </div>
 
                             <div class="col-md-6">
                                 <label class="form-label d-flex justify-content-between">
                                     <span>不良分類</span>
-                                    <a href="#" @click.prevent="openSubModal('defect')"><i
-                                            class="bi bi-plus-circle-fill"></i> 配置</a>
+                                    <a href="#" @click.prevent="openSubModal('defect')"><i class="bi bi-plus-circle-fill"></i> 配置</a>
                                 </label>
                                 <select v-model="ipqcForm.defect_type" class="form-select" required>
                                     <option value="">-- 請選擇不良類別 --</option>
-                                    <option v-for="d in defectOptions" :key="d.id" :value="d.defect_type">{{
-                                        d.defect_type }}</option>
+                                    <option v-for="d in defectOptions" :key="d.id" :value="d.defect_type">{{ d.defect_type }}</option>
                                 </select>
                             </div>
 
                             <div class="col-md-6">
                                 <label class="form-label d-flex justify-content-between">
                                     <span>生產現場操作員</span>
-                                    <a href="#" @click.prevent="openSubModal('operator')"><i
-                                            class="bi bi-plus-circle-fill"></i> 配置</a>
+                                    <a href="#" @click.prevent="openSubModal('operator')"><i class="bi bi-plus-circle-fill"></i> 配置</a>
                                 </label>
                                 <select v-model="ipqcForm.operator" class="form-select" required>
                                     <option value="">-- 請選擇生產操作員 --</option>
-                                    <option v-for="o in operatorOptions" :key="o.id" :value="o.name">{{ o.name }} ({{
-                                        o.department }})</option>
+                                    <option v-for="o in operatorOptions" :key="o.id" :value="o.name">{{ o.name }} ({{ o.department }})</option>
                                 </select>
                             </div>
 
                             <div class="col-md-6">
                                 <label class="form-label">巡檢品管員</label>
                                 <select v-model="ipqcForm.inspector" class="form-select" required>
-                                    <option v-for="q in qcOperatorOptions" :key="q.id" :value="q.name">{{ q.name }}
-                                    </option>
+                                    <option v-for="q in qcOperatorOptions" :key="q.id" :value="q.name">{{ q.name }}</option>
                                 </select>
                             </div>
 
                             <div class="col-md-6">
                                 <label class="form-label">不良實況狀態描述</label>
-                                <input v-model="ipqcForm.defect_status" type="text" class="form-control"
-                                    placeholder="請輸入實況說明" />
+                                <input v-model="ipqcForm.defect_status" type="text" class="form-control" placeholder="請輸入實況說明" />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">品質處置措施</label>
-                                <input v-model="ipqcForm.action_taken" type="text" class="form-control"
-                                    placeholder="填寫處置方針" />
+                                <input v-model="ipqcForm.action_taken" type="text" class="form-control" placeholder="填寫處置方針" />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">備註</label>
@@ -586,16 +572,12 @@ watch(subPage, () => { fetchSubList() })
                 <div class="modal-body">
 
                     <div class="d-flex justify-content-between mb-3 gap-2">
-                        <input v-model="subSearch" type="text" class="form-control form-control-sm w-50"
-                            placeholder="查找快速關鍵字..." />
+                        <input v-model="subSearch" type="text" class="form-control form-control-sm w-50" placeholder="查找快速關鍵字..." />
                         <div class="d-flex gap-1">
-                            <button class="btn btn-xs btn-outline-success"
-                                @click="exportToExcel(`${currentModalType}_list`, subList)"><i
-                                    class="bi bi-download"></i></button>
+                            <button class="btn btn-xs btn-outline-success" @click="exportToExcel(`${currentModalType}_list`, subList)"><i class="bi bi-download"></i></button>
                             <label class="btn btn-xs btn-outline-warning mb-0 cursor-pointer">
                                 <i class="bi bi-upload"></i>
-                                <input type="file" accept=".xlsx, .xls" class="d-none"
-                                    @change="handleImportExcel($event, `${currentModalType}_list`, fetchSubList)" />
+                                <input type="file" accept=".xlsx, .xls" class="d-none" @change="handleImportExcel($event, `${currentModalType}_list`, fetchSubList)" />
                             </label>
                         </div>
                     </div>
@@ -605,44 +587,31 @@ watch(subPage, () => { fetchSubList() })
                             <h6 class="fw-bold mb-3">編輯項目內容</h6>
 
                             <div v-if="currentModalType === 'defect'">
-                                <div class="mb-2"><input v-model="subForm.defect_type"
-                                        class="form-control form-control-sm" placeholder="不良代碼/名稱" /></div>
-                                <div class="mb-2"><input v-model="subForm.description"
-                                        class="form-control form-control-sm" placeholder="細項詳情" /></div>
+                                <div class="mb-2"><input v-model="subForm.defect_type" class="form-control form-control-sm" placeholder="不良代碼/名稱" /></div>
+                                <div class="mb-2"><input v-model="subForm.description" class="form-control form-control-sm" placeholder="細項詳情" /></div>
                             </div>
 
                             <div v-if="currentModalType === 'order'">
-                                <div class="mb-2"><input v-model="subForm.order_number"
-                                        class="form-control form-control-sm" placeholder="工單號碼" /></div>
-                                <div class="mb-2"><input v-model="subForm.product_number"
-                                        class="form-control form-control-sm" placeholder="品號" /></div>
-                                <div class="mb-2"><input v-model="subForm.product_name"
-                                        class="form-control form-control-sm" placeholder="品名" /></div>
-                                <div class="mb-2"><input v-model="subForm.quantity" type="number"
-                                        class="form-control form-control-sm" placeholder="生產數" /></div>
+                                <div class="mb-2"><input v-model="subForm.order_number" class="form-control form-control-sm" placeholder="工單號碼" /></div>
+                                <div class="mb-2"><input v-model="subForm.product_number" class="form-control form-control-sm" placeholder="品號" /></div>
+                                <div class="mb-2"><input v-model="subForm.product_name" class="form-control form-control-sm" placeholder="品名" /></div>
+                                <div class="mb-2"><input v-model="subForm.quantity" type="number" class="form-control form-control-sm" placeholder="生產數" /></div>
                             </div>
 
                             <div v-if="currentModalType === 'operator'">
-                                <div class="mb-2"><input v-model="subForm.name" class="form-control form-control-sm"
-                                        placeholder="同仁姓名" /></div>
-                                <div class="mb-2"><input v-model="subForm.department"
-                                        class="form-control form-control-sm" placeholder="所屬部門 (例:正義廠品管課)" /></div>
-                                <div class="mb-2"><input v-model="subForm.title" class="form-control form-control-sm"
-                                        placeholder="職稱" /></div>
+                                <div class="mb-2"><input v-model="subForm.name" class="form-control form-control-sm" placeholder="同仁姓名" /></div>
+                                <div class="mb-2"><input v-model="subForm.department" class="form-control form-control-sm" placeholder="所屬部門 (例:正義廠品管課)" /></div>
+                                <div class="mb-2"><input v-model="subForm.title" class="form-control form-control-sm" placeholder="職稱" /></div>
                             </div>
 
                             <div v-if="currentModalType === 'spec'">
-                                <div class="mb-2"><input v-model="subForm.product_number"
-                                        class="form-control form-control-sm" placeholder="關聯品號" /></div>
-                                <div class="mb-2"><input v-model="subForm.spec" class="form-control form-control-sm"
-                                        placeholder="工程藍圖規格" /></div>
-                                <div class="mb-2"><input v-model="subForm.version" class="form-control form-control-sm"
-                                        placeholder="圖面版號" /></div>
+                                <div class="mb-2"><input v-model="subForm.product_number" class="form-control form-control-sm" placeholder="關聯品號" /></div>
+                                <div class="mb-2"><input v-model="subForm.spec" class="form-control form-control-sm" placeholder="工程藍圖規格" /></div>
+                                <div class="mb-2"><input v-model="subForm.version" class="form-control form-control-sm" placeholder="圖面版號" /></div>
                             </div>
 
                             <button class="btn btn-dark btn-sm w-100 mt-2" @click="saveSubRecord">儲存變更</button>
-                            <button class="btn btn-link btn-sm text-muted w-100 mt-1"
-                                @click="resetSubForm">清空新建</button>
+                            <button class="btn btn-link btn-sm text-muted w-100 mt-1" @click="resetSubForm">清空新建</button>
                         </div>
 
                         <div class="col-md-8">
@@ -670,32 +639,21 @@ watch(subPage, () => { fetchSubList() })
                                 </thead>
                                 <tbody v-if="subList && subList.length > 0">
                                     <tr v-for="sub in subList" :key="sub.id">
-
                                         <td v-if="currentModalType === 'defect'">{{ sub?.defect_type }}</td>
-
                                         <td v-if="currentModalType === 'order'">
                                             <div>{{ sub?.order_number }}</div>
                                             <small class="text-muted">{{ sub?.product_name || '' }}</small>
                                         </td>
-
                                         <td v-if="currentModalType === 'operator'">
                                             {{ sub?.name }} <span v-if="sub?.department">({{ sub.department }})</span>
                                         </td>
-
                                         <td v-if="currentModalType === 'spec'">
                                             <div>{{ sub?.product_number }}</div>
-                                            <small class="text-muted">
-                                                {{ sub?.spec || '' }}
-                                                <span v-if="sub?.version">[v{{ sub.version }}]</span>
-                                            </small>
+                                            <small class="text-muted">{{ sub?.spec || '' }} <span v-if="sub?.version">[v{{ sub.version }}]</span></small>
                                         </td>
-
                                         <td>
-                                            <button class="btn btn-xs btn-link p-0 me-1" @click="editSubRecord(sub)"><i
-                                                    class="bi bi-pencil-square"></i></button>
-                                            <button class="btn btn-xs btn-link text-danger p-0"
-                                                @click="deleteSubRecord(sub.id)"><i
-                                                    class="bi bi-trash-fill"></i></button>
+                                            <button class="btn btn-xs btn-link p-0 me-1" @click="editSubRecord(sub)"><i class="bi bi-pencil-square"></i></button>
+                                            <button class="btn btn-xs btn-link text-danger p-0" @click="deleteSubRecord(sub.id)"><i class="bi bi-trash-fill"></i></button>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -707,14 +665,9 @@ watch(subPage, () => { fetchSubList() })
                                         <li class="page-item" :class="{ disabled: subPage === 1 }">
                                             <a class="page-link" href="#" @click.prevent="subPage--">«</a>
                                         </li>
-                                        
-                                        <li class="page-item" 
-                                            :class="{ active: subPage === p }" 
-                                            v-for="p in visibleSubPages" 
-                                            :key="p">
+                                        <li class="page-item" :class="{ active: subPage === p }" v-for="p in visibleSubPages" :key="p">
                                             <a class="page-link" href="#" @click.prevent="subPage = p">{{ p }}</a>
                                         </li>
-                                        
                                         <li class="page-item" :class="{ disabled: subPage === totalSubPages }">
                                             <a class="page-link" href="#" @click.prevent="subPage++">»</a>
                                         </li>
@@ -737,24 +690,19 @@ watch(subPage, () => { fetchSubList() })
     max-height: 200px;
     overflow-y: auto;
 }
-
 .cursor-pointer {
     cursor: pointer;
 }
-
 .xsmall {
     font-size: 0.75rem;
 }
-
 .xsmall-table {
     font-size: 0.8rem;
 }
-
 .btn-xs {
     padding: 0.25rem 0.4rem;
     font-size: 0.75rem;
 }
-
 .pagination-xs .page-link {
     padding: 0.2rem 0.4rem;
     font-size: 0.7rem;

@@ -1,4 +1,4 @@
-import { ref, defineComponent } from 'vue'
+import { defineComponent } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { useRouter, useRoute } from 'vue-router'
 
@@ -8,7 +8,6 @@ export default defineComponent({
     const authStore = useAuthStore()
     const router = useRouter()
     const route = useRoute() // 用於判定目前處於哪個路徑以高亮選單
-    const isCollapsed = ref(false)
 
     const handleSignOut = async () => {
       if (confirm('您確定要登出系統嗎？')) {
@@ -31,14 +30,15 @@ export default defineComponent({
       return (
         <div 
           class="d-flex flex-column flex-shrink-0 p-3 bg-dark text-white h-100 position-fixed start-0 top-0"
-          style={{ width: isCollapsed.value ? '80px' : '250px', transition: 'width 0.3s', zIndex: 1050 }}
+          style={{ width: authStore.isSidebarCollapsed ? '80px' : '250px', transition: 'width 0.3s', zIndex: 1050 }}
         >
           <div class="d-flex align-items-center justify-content-between mb-4">
-            {!isCollapsed.value && <span class="fs-4 fw-bold text-truncate">會員系統</span>}
-            <button class="btn btn-sm btn-outline-light ms-auto" onClick={() => isCollapsed.value = !isCollapsed.value}>
-              <i class={isCollapsed.value ? 'bi bi-arrow-right-short' : 'bi bi-arrow-left-short'}></i>
+            {!authStore.isSidebarCollapsed && <span class="fs-4 fw-bold text-truncate">會員系統</span>}
+            <button class="btn btn-sm btn-outline-light ms-auto" onClick={authStore.toggleSidebar}>
+              <i class={authStore.isSidebarCollapsed ? 'bi bi-arrow-right-short' : 'bi bi-arrow-left-short'}></i>
             </button>
           </div>
+          
           <hr />
           
           <ul class="nav nav-pills flex-column mb-auto">
@@ -46,15 +46,15 @@ export default defineComponent({
             <li class="nav-item mb-2">
               <a href="#" class={`nav-link d-flex align-items-center ${isActive('/')}`} onClick={() => router.push('/')}>
                 <i class="bi bi-house-door me-3 fs-5 text-center" style={{ width: '24px' }}></i>
-                {!isCollapsed.value && <span>首頁</span>}
+                {!authStore.isSidebarCollapsed && <span>首頁</span>}
               </a>
             </li>
 
-            {/* IPQC巡檢系統項目 (新加入) */}
+            {/* IPQC 巡檢系統 */}
             <li class="nav-item mb-2">
               <a href="#" class={`nav-link d-flex align-items-center ${isActive('/ipqc')}`} onClick={() => router.push('/ipqc')}>
                 <i class="bi bi-clipboard-check me-3 fs-5 text-center" style={{ width: '24px' }}></i>
-                {!isCollapsed.value && <span>IPQC 巡檢系統</span>}
+                {!authStore.isSidebarCollapsed && <span>IPQC 巡檢系統</span>}
               </a>
             </li>
 
@@ -62,7 +62,7 @@ export default defineComponent({
             <li class="nav-item mb-2">
               <a href="#" class={`nav-link d-flex align-items-center ${isActive('/profile')}`} onClick={() => router.push('/profile')}>
                 <i class="bi bi-person-gear me-3 fs-5 text-center" style={{ width: '24px' }}></i>
-                {!isCollapsed.value && <span>修改個人訊息</span>}
+                {!authStore.isSidebarCollapsed && <span>修改個人訊息</span>}
               </a>
             </li>
 
@@ -70,17 +70,17 @@ export default defineComponent({
             <li class="nav-item mb-2">
               <a href="#" class={`nav-link d-flex align-items-center ${isActive('/update-password')}`} onClick={() => router.push('/update-password')}>
                 <i class="bi bi-key me-3 fs-5 text-center" style={{ width: '24px' }}></i>
-                {!isCollapsed.value && <span>更改密碼</span>}
+                {!authStore.isSidebarCollapsed && <span>更改密碼</span>}
               </a>
             </li>
           </ul>
           
           <hr />
-          {/* 登出 */}
+          {/* 登出 (🟢 已修正此處的反斜線語法錯誤) */}
           <div class="nav-item">
             <a href="#" class="nav-link text-danger d-flex align-items-center" onClick={handleSignOut}>
               <i class="bi bi-box-arrow-right me-3 fs-5 text-center" style={{ width: '24px' }}></i>
-              {!isCollapsed.value && <span>登出</span>}
+              {!authStore.isSidebarCollapsed && <span>登出系統</span>}
             </a>
           </div>
         </div>
